@@ -220,6 +220,38 @@ textarea.memo{min-height:96px;font:15px/1.6 var(--body)}
 .rule .num{display:grid;place-items:center;width:40px;height:40px;border:3px solid var(--edge);border-radius:50%;background:var(--sun);color:var(--on-color)}
 .m-cup{fill:var(--grape);stroke:var(--edge);stroke-width:4}
 .m-band{fill:none;stroke:var(--edge);stroke-width:7;stroke-linecap:round}
+
+/* ---------- NETA (ネタ帳) : どの面からでも開ける本番練習 ---------- */
+#app{padding-bottom:72px}
+.fab{position:fixed;left:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:50;width:64px;height:64px;border-radius:50%;
+  border:3px solid var(--edge);background:var(--pink);color:var(--on-color);box-shadow:0 5px 0 var(--edge);display:grid;place-items:center;
+  font-family:var(--pop);font-size:15px;letter-spacing:.04em;line-height:1;transition:transform .08s,box-shadow .08s;-webkit-tap-highlight-color:transparent}
+.fab:active{transform:translateY(4px);box-shadow:0 1px 0 var(--edge)}
+.fab small{display:block;font-family:var(--body);font-weight:900;font-size:10px;margin-top:2px;letter-spacing:0}
+.netac{display:grid;gap:6px;text-align:left;width:100%;padding:16px;background:var(--paper);border:3px solid var(--edge);border-radius:22px;box-shadow:0 6px 0 var(--edge)}
+.netac:active{transform:translateY(4px);box-shadow:0 2px 0 var(--edge)}
+.netac h2{font-size:19px}
+.netac .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.netac .meta .sub{font-size:12px}
+.kw{display:inline-block;padding:2px 10px;border:2px solid var(--edge);border-radius:10px;background:var(--soft);font-weight:900;font-size:14px}
+.kwrow{display:flex;flex-wrap:wrap;gap:8px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:3px solid var(--edge);border-radius:16px;overflow:hidden}
+.seg button{border:0;background:var(--paper);padding:8px;font-weight:900;min-height:44px}
+.seg button+button{border-left:3px solid var(--edge)}
+.seg button[aria-pressed="true"]{background:var(--sun);color:var(--on-color)}
+.script{background:var(--scroll);color:#1F2A5C;border:3px solid var(--edge);border-radius:18px;padding:16px 16px 16px 18px;display:grid;gap:6px;font-weight:700;font-size:17px;line-height:1.75}
+.script .beat{justify-self:start;padding:0 12px;border-radius:999px;background:var(--grape);color:var(--on-color);font-size:13px;font-weight:900}
+.script .gap{height:8px}
+.notes{display:grid;gap:6px;padding-left:1.2em;margin:0}
+.notes li{font-size:14px}
+.tane{display:grid;gap:10px}
+.tane textarea{min-height:110px;font:16px/1.6 var(--body)}
+.tane-item{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:2.5px solid var(--edge);border-radius:14px;background:var(--soft)}
+.tane-item p{flex:1;white-space:pre-wrap;font-size:15px}
+.tane-item .del{border:2px solid var(--edge);border-radius:10px;background:var(--paper);font-weight:900;font-size:12px;min-height:36px;padding:2px 10px}
+.empty{text-align:center;padding:22px 16px}
+.ntop{padding-left:48px}
+:root[data-neta="1"] body{background-image:radial-gradient(var(--dot) 2.5px,transparent 3px);background-size:22px 22px}
 </style>
 </head>
 <body>
@@ -692,8 +724,8 @@ const LALL=LSCROLLS.flatMap(s=>s.kata);
 const STAMP_AT=3, LS='owarai-makimono-v1';
 
 /* ---------- progress ---------- */
-let P={k:{},memo:{},pace:[],set:{sec:5,scenes:['f'],hide:false,fscenes:['w','g'],tsec:20,mic:false,side:'f',lscenes:['f','w'],lsec:30,lwait:2}};
-try{const raw=localStorage.getItem(LS); if(raw){const j=JSON.parse(raw); if(j&&j.k)P.k=j.k; if(j&&j.memo)P.memo=j.memo; if(j&&j.set)Object.assign(P.set,j.set); if(j&&Array.isArray(j.pace))P.pace=j.pace;}}catch(e){}
+let P={k:{},memo:{},pace:[],n:{},tane:[],set:{sec:5,scenes:['f'],hide:false,fscenes:['w','g'],tsec:20,mic:false,side:'f',lscenes:['f','w'],lsec:30,lwait:2}};
+try{const raw=localStorage.getItem(LS); if(raw){const j=JSON.parse(raw); if(j&&j.k)P.k=j.k; if(j&&j.memo)P.memo=j.memo; if(j&&j.set)Object.assign(P.set,j.set); if(j&&Array.isArray(j.pace))P.pace=j.pace; if(j&&j.n)P.n=j.n; if(j&&Array.isArray(j.tane))P.tane=j.tane;}}catch(e){}
 if(!P.set.v2){P.set.sec=30;P.set.v2=1}
 const isB=()=>P.set.side==='b', isL=()=>P.set.side==='l';
 const curScrolls=()=>isB()?FSCROLLS:isL()?LSCROLLS:SCROLLS, curAll=()=>isB()?FALL:isL()?LALL:ALL;
@@ -725,13 +757,15 @@ async function initSync(){
     if(snap.exists){const d=snap.data()||{},rk=d.k||{};
       for(const id2 in rk){const a=rec(id2),b=rk[id2]||{};['g','m','b','qo','qx'].forEach(f=>{a[f]=Math.max(a[f]||0,Number(b[f])||0)})}
       const rm=d.memo||{};for(const m in rm){if(!P.memo[m]&&typeof rm[m]==='string')P.memo[m]=rm[m]}
+      const rn=d.n||{};for(const x in rn){const a=nrec(x),b=rn[x]||{};['g','m','b','last'].forEach(f=>{a[f]=Math.max(a[f]||0,Number(b[f])||0)})}
+      if(Array.isArray(d.tane)){const have=new Set(P.tane.map(t=>t.t));d.tane.forEach(t=>{if(t&&t.t&&!have.has(t.t)&&typeof t.x==='string')P.tane.push({t:t.t,x:t.x})});P.tane.sort((a,b)=>b.t-a.t)}
       saveLocal();}
-    synced=true; if(S.v==='home'||S.v==='scroll')render();
+    synced=true; if(S.v==='home'||S.v==='scroll'||S.v==='neta'||S.v==='tane')render();
   }catch(e){dbDoc=null}
 }
 function pushRemote(){
   if(!dbDoc)return; dirty=true; if(saving)return; saving=true;
-  (async()=>{while(dirty&&dbDoc){dirty=false;try{await dbDoc.set({k:P.k,memo:P.memo,t:Date.now()})}catch(e){dbDoc=null;synced=false}}saving=false})();
+  (async()=>{while(dirty&&dbDoc){dirty=false;try{await dbDoc.set({k:P.k,memo:P.memo,n:P.n,tane:P.tane,t:Date.now()})}catch(e){dbDoc=null;synced=false}}saving=false})();
 }
 
 /* ---------- helpers ---------- */
@@ -783,8 +817,9 @@ function flip(target){
 }
 
 function render(){
-  const f={home:vHome,scroll:vScroll,drill:vDrill,speak:vSpeak,listen:vListen,refs:vRefs,quiz:vQuiz,result:vResult,copy:vCopy}[S.v];
-  $app.innerHTML=f();
+  const f={home:vHome,scroll:vScroll,drill:vDrill,speak:vSpeak,listen:vListen,refs:vRefs,quiz:vQuiz,result:vResult,copy:vCopy,neta:vNeta,netad:vNetaD,netap:vNetaP,tane:vTane}[S.v]||vHome;
+  $app.innerHTML=f();syncFab();
+  if(S.v==='netap'&&S.phase==='speak')startNetaTimer();
   if(S.v==='drill'&&S.phase==='think')startTimer();
   if(S.v==='listen'){if(S.phase==='wait')startWait();else if(S.phase==='think')startTimer()}
   if(S.v==='speak'&&S.phase==='speak')startSpeakTimer();
@@ -1034,6 +1069,90 @@ function vCopy(){
    <button class="btn" data-act="docopy" id="cpb">コピーする</button>`;
 }
 
+
+/* ---------- NETA : ネタ帳（データは neta.json。アプリ本体を触らずにネタを足せる） ---------- */
+const NETA_CACHE='owarai-neta-cache';
+let NETA=[];
+try{const c=localStorage.getItem(NETA_CACHE);if(c){const j=JSON.parse(c);if(Array.isArray(j))NETA=j}}catch(e){}
+function nrec(id){return P.n[id]||(P.n[id]={g:0,m:0,b:0,last:0})}
+const netaById=id=>NETA.find(x=>x.id===id);
+async function loadNeta(){
+  try{const r=await fetch('neta.json',{cache:'no-cache'});if(!r.ok)return;const j=await r.json();const list=Array.isArray(j)?j:(j&&j.neta);
+    if(!Array.isArray(list))return;NETA=list;try{localStorage.setItem(NETA_CACHE,JSON.stringify(list))}catch(e){}
+    if(S.v&&S.v.startsWith('neta'))render();}catch(e){}
+}
+const NETA_VIEWS=['neta','netad','netap','tane'];
+const fabOK=()=>['home','scroll','refs','result','copy'].includes(S.v);
+function syncFab(){const f=document.getElementById('netaFab');if(f)f.hidden=!fabOK();document.documentElement.dataset.neta=NETA_VIEWS.includes(S.v)?'1':''}
+const agoTxt=t=>{if(!t)return 'まだ';const d=Math.floor((Date.now()-t)/864e5);return d<=0?'きょう':d===1?'きのう':d+'日前'};
+const netaLen=(n,len)=>(len==='short'&&n.short)?n.short:(n.full||n.short||{sec:60,lines:[]});
+function scriptHTML(lines){return (lines||[]).map(l=>{const t=String(l).trim();
+  if(!t)return '<div class="gap"></div>';
+  if(/^[（(]間[）)]$/.test(t))return '<span class="beat">間 · 2秒だまる</span>';
+  return '<p>'+fmtEx(t).replace(/[（(]間[）)]/g,'<span class="pz" aria-label="間">間</span>')+'</p>'}).join('')}
+
+function vNeta(){
+  const list=NETA.slice().sort((a,b)=>(b.added||'').localeCompare(a.added||''));
+  const cards=list.map(n=>{const r=P.n[n.id]||{};const st=n.status==='draft'?'<span class="tag pink">下書き</span>':'';
+    return `<button class="netac" data-act="netad" data-id="${esc(n.id)}">
+      <div class="meta">${st}${(n.kata||[]).map(k=>'<span class="tag">'+esc(k)+'</span>').join('')}</div>
+      <h2>${esc(n.title)}</h2>
+      <div class="meta"><span class="sub">${n.short?'30秒版あり ・ ':''}フル${netaLen(n,'full').sec}秒</span><span class="sub">・ 練習 ${(r.g||0)+(r.m||0)+(r.b||0)}回（◎${r.g||0}）</span><span class="sub">・ 最後 ${agoTxt(r.last)}</span></div>
+    </button>`}).join('');
+  return `<div class="top ntop"><button class="back" data-act="netaback">← もどる</button><span class="en">${NETA.length} STORIES</span></div>
+  <header class="hero">${mascot}<div><span class="en">NETA BOOK</span><h1>ネタ帳</h1><p class="sub">じぶんの話を、本番で話せるように。キーワードだけ見て話す練習。</p></div></header>
+  ${cards||`<div class="card empty"><p class="disp" style="font-size:20px">まだネタがありません</p><p class="sub" style="margin-top:6px">チャットで出来事を話すと、原稿にしてここに届きます。<br>思いついたことは下の「タネ帳」にメモしておこう。</p></div>`}
+  <button class="btn grape" data-act="tane">タネ帳（ネタのメモ）${P.tane.length?' · '+P.tane.length:''}</button>`;
+}
+
+function vNetaD(){
+  const n=netaById(S.id); if(!n)return `<div class="top ntop"><button class="back" data-act="neta">← ネタ帳</button></div><div class="card empty">ネタが見つかりません</div>`;
+  const len=S.len||(n.short?'short':'full'),L=netaLen(n,len),r=P.n[n.id]||{};
+  return `<div class="top ntop"><button class="back" data-act="neta">← ネタ帳</button><span class="sub">◎${r.g||0} △${r.m||0} ✕${r.b||0}</span></div>
+  <div class="meta row" style="gap:6px">${n.status==='draft'?'<span class="tag pink">下書き</span>':''}${(n.kata||[]).map(k=>'<span class="tag">'+esc(k)+'</span>').join('')}</div>
+  <h1 style="font-size:24px">${esc(n.title)}</h1>
+  ${n.short?`<div class="seg"><button data-act="nlen" data-id="short" aria-pressed="${len==='short'}">30秒版</button><button data-act="nlen" data-id="full" aria-pressed="${len==='full'}">フル版（${netaLen(n,'full').sec}秒）</button></div>`:''}
+  <button class="btn pink" data-act="netap" data-id="${esc(n.id)}">キーワードだけで話す（${L.sec}秒）</button>
+  <div class="script">${scriptHTML(L.lines)}</div>
+  ${(n.keys&&n.keys.length)?`<section class="card"><span class="en">KEYWORDS</span><div class="kwrow" style="margin-top:8px">${n.keys.map(k=>'<span class="kw">'+esc(k)+'</span>').join('')}</div></section>`:''}
+  ${(n.notes&&n.notes.length)?`<section class="card"><span class="en">POINTS</span><ul class="notes" style="margin-top:6px">${n.notes.map(x=>'<li>'+esc(x)+'</li>').join('')}</ul></section>`:''}
+  ${n.src?`<p class="sub center">${esc(n.src)}${n.added?' ・ '+esc(n.added):''}</p>`:''}`;
+}
+
+function startNetaTimer(){
+  const T=S.T,num=document.getElementById('cnt'),bar=document.getElementById('tb');
+  timer=setInterval(()=>{const s=(Date.now()-S.t0)/1000;if(num)num.textContent=Math.floor(s);if(bar)bar.style.width=Math.min(100,s/(T*1.5)*100)+'%'},100);
+}
+function vNetaP(){
+  const n=netaById(S.id),L=netaLen(n,S.len),T=S.T;
+  const head=`<div class="top ntop"><button class="back" data-act="netad" data-id="${esc(n.id)}">× やめる</button><span class="sub">${S.len==='short'?'30秒版':'フル版'}</span></div>
+   <h1 style="font-size:22px">${esc(n.title)}</h1>
+   <div class="kwrow">${(n.keys||[]).map(k=>'<span class="kw">'+esc(k)+'</span>').join('')||'<span class="sub">キーワード未設定。タイトルだけで話そう。</span>'}</div>`;
+  if(S.phase==='cue')return head+`<div class="card center"><span class="en">TARGET</span><div class="count">${T}<span class="unit">びょう</span></div>
+    <p class="sub">原稿は見ないで、キーワードだけで。<br>「間」のところで、ちゃんと黙る。</p></div>
+    ${P.set.mic&&SR?'<p class="sub center">マイクで文字数を数えます</p>':''}<button class="btn" data-act="spk">話しはじめる</button>`;
+  if(S.phase==='speak')return head+`<div class="count" id="cnt" aria-live="off">0</div>
+   <div class="tbar speak"><span class="zone" style="left:56.7%;width:36.6%"></span><i id="tb"></i></div>
+   <p class="sub center">緑の帯の中で話しおえたら、いいペース</p>${P.set.mic&&SR?'<p class="live" id="live">…</p>':''}
+   <button class="btn pink" data-act="spkend">話しおわった</button>`;
+  const r=S.el/T;let pv,pc;
+  if(r<0.6){pv='はやすぎ！ 間をもっと';pc='ng'}else if(r<0.85){pv='ちょっと速い';pc='mid'}else if(r<=1.4){pv='いいペース';pc='ok'}else{pv='ながめ。けずれる所あるかも';pc='mid'}
+  const meas=S.cpm?`<div class="meas"><div><span class="num">${S.cpm}</span><small>字/分</small></div><div><span class="num">${S.fl}</span><small>まあ・えー など</small></div></div>`:'';
+  return head+`<div class="card pace ${pc}"><span class="en">YOUR TIME</span><div class="big">${S.el.toFixed(1)}秒 <span class="sub">/ 目標 ${T}秒</span></div><p class="pv">${pv}</p>${meas}</div>
+   <div class="ans pop"><span class="tag en">SCRIPT</span><div class="script">${scriptHTML(L.lines)}</div></div>
+   <p class="center" style="font-weight:900">どうやった？</p>
+   <div class="rate"><button class="btn mint" data-act="nrate" data-id="g">◎<small>オチまで言えた</small></button><button class="btn" data-act="nrate" data-id="m">△<small>流れが飛んだ</small></button><button class="btn pink" data-act="nrate" data-id="b">✕<small>つまった</small></button></div>`;
+}
+
+function taneText(){return 'ネタのタネ（原稿にしてネタ帳に入れて）\n\n'+P.tane.map((t,i)=>(i+1)+'. '+t.x).join('\n\n')}
+function vTane(){
+  return `<div class="top ntop"><button class="back" data-act="neta">← ネタ帳</button><span class="en">SEEDS</span></div>
+  <header><span class="en">TANE</span><h1 style="font-size:26px">タネ帳</h1><p class="sub">あった出来事を、雑にメモ。たまったらコピーしてチャットに送れば、原稿になってネタ帳に入ります。</p></header>
+  <section class="card tane"><textarea id="taneIn" placeholder="例：学会ポスター、前日に誤字見つけた。手書きで直した"></textarea><button class="btn" data-act="taneadd">メモする</button></section>
+  ${P.tane.length?`<section class="tane">${P.tane.map(t=>`<div class="tane-item"><p>${esc(t.x)}</p><button class="del" data-act="tanedel" data-id="${t.t}">けす</button></div>`).join('')}</section>
+  <textarea id="exp" readonly>${esc(taneText())}</textarea><button class="btn plain" data-act="docopy" id="cpb">ぜんぶコピー（チャットに送る用）</button>`:''}`;
+}
+
 /* ---------- events ---------- */
 $app.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]'); if(!b)return;
@@ -1061,6 +1180,15 @@ $app.addEventListener('click',e=>{
   else if(a==='rate'){const it=S.q[S.i];rec(it.k.id)[id]++;S.res[id]++;saveLocal();
     if(S.i+1<S.q.length){S.i++;S.phase=S.v==='speak'?'read':S.v==='listen'?lFirst():'think';render();window.scrollTo(0,0)}
     else{pushRemote();go('result',{id:S.id,kind:'drill',res:S.res,before:S.before,only:S.only})}}
+  else if(a==='neta')go('neta');
+  else if(a==='netaback')go(NB&&NB.v?NB.v:'home',NB&&NB.id?{id:NB.id}:null);
+  else if(a==='netad')go('netad',{id,len:S.v==='netap'?S.len:(S.id===id?S.len:null)});
+  else if(a==='nlen'){S.len=id;render()}
+  else if(a==='netap'){const n=netaById(id);const len=S.len||(n.short?'short':'full');go('netap',{id,len,T:netaLen(n,len).sec,phase:'cue'})}
+  else if(a==='nrate'){const r=nrec(S.id);r[id]++;r.last=Date.now();saveLocal();pushRemote();go('netad',{id:S.id,len:S.len})}
+  else if(a==='tane')go('tane');
+  else if(a==='taneadd'){const el=document.getElementById('taneIn'),x=(el&&el.value||'').trim();if(!x)return;P.tane.unshift({t:Date.now(),x});saveLocal();pushRemote();render()}
+  else if(a==='tanedel'){P.tane=P.tane.filter(t=>String(t.t)!==id);saveLocal();pushRemote();render()}
   else if(a==='quiz')startQuiz();
   else if(a==='pick'){const k=S.qs[S.i].k;S.pick=id;const r=rec(k.id);if(id===k.id){r.qo++;S.ok++}else r.qx++;saveLocal();render()}
   else if(a==='qnext'){if(S.i+1<S.qs.length){S.i++;S.pick=null;render();window.scrollTo(0,0)}
@@ -1078,8 +1206,13 @@ $app.addEventListener('click',e=>{
 let memoT=null;
 $app.addEventListener('input',e=>{const t=e.target;if(t.classList&&t.classList.contains('memo')){P.memo[t.dataset.id]=t.value;clearTimeout(memoT);memoT=setTimeout(saveLocal,400)}});
 $app.addEventListener('change',e=>{const t=e.target;if(t.classList&&t.classList.contains('memo')){saveLocal();pushRemote()}});
+let NB=null;
+(function(){const b=document.createElement('button');b.id='netaFab';b.className='fab';b.type='button';b.setAttribute('aria-label','ネタ帳をひらく（本番練習）');
+  b.innerHTML='<span>NETA<small>ネタ帳</small></span>';
+  b.addEventListener('click',()=>{NB={v:S.v==='scroll'?'scroll':'home',id:S.v==='scroll'?S.id:null};go('neta')});document.body.appendChild(b)})();
 render();
 initSync();
+loadNeta();
 </script>
 <!-- ▼ 内分泌アカデミー連携（各アプリの </body> の直前に貼り付け） ▼ -->
 <style>
