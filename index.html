@@ -120,6 +120,20 @@ button{font:inherit;color:inherit;cursor:pointer}
 textarea{width:100%;min-height:140px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;border:3px solid var(--edge);border-radius:14px;padding:10px;background:var(--soft);color:var(--ink)}
 .pop{animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
 @keyframes pop{from{transform:scale(.85)}to{transform:scale(1)}}
+
+/* PC（横幅1000px以上）：ホームは巻を2列、練習・読み物は広めの1列で大きめの文字。スマホは上のまま */
+@media (min-width:1000px){
+  body{font-size:17px;padding-block:28px 56px}
+  #app{max-width:760px}
+  #app[data-v="home"]{max-width:1040px;display:grid;grid-template-columns:1fr 1fr;gap:20px 22px;align-items:stretch}
+  #app[data-v="home"]>*{grid-column:1/-1}
+  #app[data-v="home"]>.scr{grid-column:auto}
+  #app[data-v="scroll"],#app[data-v="neta"],#app[data-v="refs"]{max-width:900px}
+  .card{padding:22px 24px}
+  .sub{font-size:15px}
+  .ln{font-size:16.5px}
+  .btn:hover{filter:brightness(1.05)}
+}
 @media (prefers-reduced-motion:reduce){.pop{animation:none}.btn,.scr{transition:none}}
 .cv{display:grid;gap:8px;padding:12px;border:2.5px dashed var(--edge);border-radius:16px;background:var(--soft)}
 .ln{max-width:88%;min-width:0;justify-self:start;padding:7px 12px;border:2.5px solid var(--edge);border-radius:16px 16px 16px 4px;background:var(--paper);font-size:15px;line-height:1.55}
@@ -818,7 +832,7 @@ function flip(target){
 
 function render(){
   const f={home:vHome,scroll:vScroll,drill:vDrill,speak:vSpeak,listen:vListen,refs:vRefs,quiz:vQuiz,result:vResult,copy:vCopy,neta:vNeta,netad:vNetaD,netap:vNetaP,tane:vTane}[S.v]||vHome;
-  $app.innerHTML=f();syncFab();
+  $app.dataset.v=S.v;$app.innerHTML=f();syncFab();
   if(S.v==='netap'&&S.phase==='speak')startNetaTimer();
   if(S.v==='drill'&&S.phase==='think')startTimer();
   if(S.v==='listen'){if(S.phase==='wait')startWait();else if(S.phase==='think')startTimer()}
